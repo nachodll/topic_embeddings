@@ -7,9 +7,18 @@ import numpy as np
 import pandas as pd
 
 TOPIC_COLUMNS = ["Topic_1", "Topic_2", "Topic_3"]
+MISSING_AUTHOR_VALUES = frozenset({'', 'na', 'nan', 'null', 'none'})
 
 TOOL_COMMIT = "2d503b095546660e0bb8b0594c7b442c7c533e49"
 TOOL_DIR = Path(".tools/word2vecf")
+
+
+
+def normalize_author_ids(values):
+    """Strip identifiers and replace nulls/placeholder strings with pandas NA."""
+    authors = values.astype('string').str.strip()
+    return authors.mask(authors.str.lower().isin(MISSING_AUTHOR_VALUES))
+
 
 def build_trainer(output_dir, tool_dir=TOOL_DIR, commit=TOOL_COMMIT):
     """Obtain the pinned word2vecf source and compile its C training executable."""
@@ -54,10 +63,11 @@ def prepare_training_pairs(comment_chunks, topics, article_to_topic, directory,
             chunk = chunk.loc[topic_ids.notna()]
             topic_ids = topic_ids.dropna()
 
-            # Check for blank authors and count them, then filter them out
-            valid = chunk["Author_Id"].str.strip().ne("")
+            # Missing author placeholders must never become a shared user context.
+            normalized_authors = normalize_author_ids(chunk["Author_Id"])
+            valid = normalized_authors.notna()
             blank_authors += int((~valid).sum())
-            authors = chunk.loc[valid, "Author_Id"]
+            authors = normalized_authors.loc[valid]
             topic_ids = topic_ids.loc[valid].to_numpy(dtype=np.int32)
 
             # Map authors to user codes for efficient training and shuffling
@@ -102,6 +112,7 @@ def prepare_training_pairs(comment_chunks, topics, article_to_topic, directory,
 
     #Return statistics and the user code mapping for later use
     return dict(training_pairs=total_pairs, users=n_users, excluded_blank_authors=blank_authors,
+                excluded_missing_authors=blank_authors,
                 topic_comment_counts=topic_counts.tolist()), user_codes
 
 

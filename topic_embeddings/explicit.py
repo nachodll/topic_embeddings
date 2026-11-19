@@ -6,6 +6,13 @@ from scipy.sparse import csr_matrix
 from sklearn.decomposition import PCA
 
 TOPIC_COLUMNS = ["Topic_1", "Topic_2", "Topic_3"]
+MISSING_AUTHOR_VALUES = frozenset({'', 'na', 'nan', 'null', 'none'})
+
+
+def normalize_author_ids(values):
+    """Strip identifiers and replace nulls/placeholder strings with pandas NA."""
+    authors = values.astype('string').str.strip()
+    return authors.mask(authors.str.lower().isin(MISSING_AUTHOR_VALUES))
 
 def count_topic_users(comment_chunks, article_mapping, n_topics, verbose=False):
     """Accumulate full-dataset counts; return sparse counts and processing statistics."""
@@ -15,9 +22,9 @@ def count_topic_users(comment_chunks, article_mapping, n_topics, verbose=False):
                  excluded_blank_authors=0)
     for chunk_number, chunk in enumerate(comment_chunks, start=1):
         topic_indices = chunk["Article_Id"].map(article_mapping)
-        authors = chunk["Author_Id"].str.strip()
+        authors = normalize_author_ids(chunk["Author_Id"])
         known = topic_indices.notna()
-        nonblank = authors.ne("")
+        nonblank = authors.notna()
         valid = known & nonblank
         stats["comment_rows"] += len(chunk)
         stats["excluded_unknown_articles"] += int((~known).sum())
@@ -39,7 +46,8 @@ def count_topic_users(comment_chunks, article_mapping, n_topics, verbose=False):
             print(f"Processed {stats['comment_rows']:,} comments; {len(users):,} authors.", flush=True)
     if counts.sum() != stats["valid_comments"]:
         raise AssertionError("Sparse counts do not match the valid-comment total.")
-    stats.update(users=len(users), topic_user_relationships=counts.nnz)
+    stats.update(users=len(users), topic_user_relationships=counts.nnz,
+                 excluded_missing_authors=stats["excluded_blank_authors"])
     return counts, stats
 
 def build_context_counts(counts, cutoff=5, context_dimensions=500):
