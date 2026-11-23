@@ -1,0 +1,51 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{blkarray}
+
+% Diagonal column header, anchored at the column centre
+\newcommand{\diag}[1]{\makebox[0pt][l]{\rotatebox{45}{\text{#1}}}}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Explicit PPMI Matrix + PCA}}\\[0.6em]
+    {\small \color{gray} $i$ = total number of topics, \quad $j$ = total number of context topics}\\[0.4em]
+    \rule{\linewidth}{0.4pt}
+\end{center}
+
+\vspace{-1.5em}
+
+{\setlength{\abovedisplayskip}{0pt}
+\[
+X =
+\begin{blockarray}{rcccccc}
+    & \diag{basket} & \diag{eeuu} & \diag{education} & \diag{immigration} & \diag{$\cdots$} & \diag{$j$} \\
+    \begin{block}{r[cccccc]}
+        \text{basket}      & X_{00} & X_{01} & X_{02} & X_{03} & \cdots & X_{0j} \\
+        \text{eeuu}        & X_{10} & X_{11} & X_{12} & X_{13} & \cdots & X_{1j} \\
+        \text{education}   & X_{20} & X_{21} & X_{22} & X_{23} & \cdots & X_{2j} \\
+        \text{immigration} & X_{30} & X_{31} & X_{32} & X_{33} & \cdots & X_{3j} \\
+        \vdots             & \vdots & \vdots & \vdots & \vdots & \ddots & \vdots \\
+        i                  & X_{i0} & X_{i1} & X_{i2} & X_{i3} & \cdots & X_{ij} \\
+    \end{block}
+\end{blockarray}
+\]}
+
+\vspace{1em}
+
+\[
+\mathrm{PMI}(i,j) \equiv \log \frac{p(i,j)}{p(i)\,p(j)}
+\]
+
+\[
+\mathrm{PPMI}(i,j) =
+\begin{cases}
+    0, & \text{if } \mathrm{PMI}(i,j) < 0 \\
+    \mathrm{PMI}(i,j), & \text{otherwise}
+\end{cases}
+\]
+
+\end{document}
