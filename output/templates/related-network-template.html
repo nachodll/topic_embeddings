@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Related topics</title>
+<style>:root{color-scheme:light dark;--background:light-dark(#fff,#181818);--foreground:light-dark(#202328,#eee);--border:light-dark(#d0d2d5,#555)}body{margin:0;padding:24px;font:14px/1.5 system-ui,sans-serif;background:var(--background);color:var(--foreground)}h1,h2{font-weight:500}.text-small{font-size:12px}.cursor-interaction{cursor:pointer}</style>
+<h1>Related topics</h1><p id="related-summary"></p>
+<section id="relocations"><h2>Taxonomy relocations</h2><p class="text-small">Old topic → new topic. Dates and direction follow the CSV notes; 2020–2022 is a transition window.</p><div id="relocation-pairs"></div></section>
+<div id="topic-network">
+  <h2>Close-theme pairs</h2>
+  <div class="text-small" id="tn-count"></div>
+  <svg id="tn-graph" role="img" aria-label="Network of close-theme topic pairs. Color identifies Topic 1; shape identifies Topic 2 within each color."></svg>
+  <div id="tn-detail" class="text-small" aria-live="polite">Click a topic to highlight its connections. Scroll to browse; Ctrl/⌘ + scroll to zoom; drag to pan.</div>
+</div>
+<style>
+#topic-network {color:var(--foreground);}
+#topic-network #tn-graph {width:100%;height:660px;border:1px solid var(--border);touch-action:pan-y;display:block;margin:12px 0;}
+#topic-network .tn-node {stroke:var(--background);stroke-width:.9;}
+#topic-network .tn-edge {stroke:var(--foreground);stroke-opacity:.65;stroke-width:1.5;vector-effect:non-scaling-stroke;fill:none;}
+#topic-network .tn-label {fill:var(--foreground);font-size:12px;paint-order:stroke;stroke:var(--background);stroke-width:2.5px;stroke-linejoin:round;pointer-events:none;}
+#topic-network #tn-detail {overflow-wrap:anywhere;min-height:3em;margin-bottom:10px;}
+#relocation-pairs{columns:500px;column-gap:24px;margin-bottom:32px}
+.relocation{break-inside:avoid;display:grid;grid-template-columns:minmax(0,1fr) 74px minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)}
+.rel-topic{display:flex;gap:7px;align-items:center;font-size:12px;overflow-wrap:anywhere;min-width:0}
+.rel-topic svg{flex-shrink:0;width:16px;height:16px}
+.rel-arrow{text-align:center;display:flex;flex-direction:column;align-items:center;font-size:12px}
+.rel-arrow b{font-size:22px;line-height:1;font-weight:400}
+#related-legend{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0;font-size:12px}
+#related-legend span{display:flex;gap:5px;align-items:center}
+#related-legend i{width:9px;height:9px;border-radius:50%}
+@media(max-width:500px){body{padding:14px}.relocation{grid-template-columns:minmax(0,1fr) 65px minmax(0,1fr)}}
+</style>
+<script type="application/json" id="tn-data">__DATA__</script>
+<script>
+(()=>{
+const root=document.getElementById('topic-network'),data=JSON.parse(document.getElementById('tn-data').textContent);
+const svg=root.querySelector('#tn-graph'), detail=root.querySelector('#tn-detail');
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(parent)parent.appendChild(e);return e;}
+function polygon(n,r,rotate=-Math.PI/2){return Array.from({length:n},(_,i)=>{const t=rotate+2*Math.PI*i/n;return `${i?'L':'M'}${Math.cos(t)*r},${Math.sin(t)*r}`}).join(' ')+'Z';}
+function shape(i,r=7){
+ const p=polygon;
+ return [()=>`M${-r},0 a${r},${r} 0 1,0 ${2*r},0 a${r},${r} 0 1,0 ${-2*r},0`,
+ ()=>`M${-r},${-r}H${r}V${r}H${-r}Z`,()=>p(4,r*1.3),()=>p(3,r*1.3),()=>p(3,r*1.3,Math.PI/2),
+ ()=>p(3,r*1.3,0),()=>p(3,r*1.3,Math.PI),()=>p(6,r*1.15),()=>p(5,r*1.15),
+ ()=>Array.from({length:10},(_,j)=>{const t=-Math.PI/2+j*Math.PI/5,v=j%2?r*.5:r*1.4;return `${j?'L':'M'}${Math.cos(t)*v},${Math.sin(t)*v}`}).join(' ')+'Z',
+ ()=>`M${-r/3},${-r}H${r/3}V${-r/3}H${r}V${r/3}H${r/3}V${r}H${-r/3}V${r/3}H${-r}V${-r/3}H${-r/3}Z`,
+ ()=>`M${-r*1.4},0 a${r*1.4},${r*.65} 0 1,0 ${r*2.8},0 a${r*1.4},${r*.65} 0 1,0 ${-r*2.8},0`,
+ ()=>`M${-r},${-r}L${r},${-r}L0,0L${r},${r}L${-r},${r}L0,0Z`][i]();
+}
+const colors=data.categories.map((_,i)=>`light-dark(hsl(${(i*137.508)%360} 67% 39%),hsl(${(i*137.508)%360} 72% 68%))`);
+document.getElementById('related-summary').textContent=`${data.total} related-topic pairs · ${data.edges.length} close-theme · ${data.relocations.length} taxonomy relocations. Color identifies Topic 1; shape identifies Topic 2 within each color.`;
+const legend=document.createElement('div');legend.id='related-legend';document.getElementById('related-summary').after(legend);
+data.categories.forEach((cat,i)=>{const item=document.createElement('span'),mark=document.createElement('i');mark.style.background=colors[i];item.append(mark,document.createTextNode(cat.name));legend.append(item)});
+for(const r of data.relocations){
+ const row=document.createElement('div');row.className='relocation';row.dataset.pairId=r.id;row.title=r.id+' · '+r.note;
+ for(const [i,path] of [r.old,r.new].entries()){
+  if(i){const arrow=document.createElement('span');arrow.className='rel-arrow';const year=document.createElement('span');year.textContent=r.year;const glyph=document.createElement('b');glyph.textContent='→';arrow.append(year,glyph);row.append(arrow)}
+  const topic=document.createElement('span');topic.className='rel-topic';const c=data.categories.findIndex(cat=>cat.name===path.split('/')[0]),s=data.categories[c].topic2.indexOf(path.split('/')[1]);
+  const icon=el('svg',{viewBox:'-10 -10 20 20','aria-hidden':'true'},topic);el('path',{d:shape(s,6),fill:colors[c]},icon);
+  const label=document.createElement('span');label.textContent=path;topic.append(label);row.append(topic);
+ }
+ document.getElementById('relocation-pairs').append(row);
+}
+root.querySelector('#tn-count').textContent=`${data.nodes.length} topics · ${data.edges.length} close_theme pairs · ${data.components} connected components`;
+const view=el('g',{},svg),edgeLayer=el('g',{},view),nodeLayer=el('g',{},view),labelLayer=el('g',{},svg);
+const neighbors=data.nodes.map(()=>new Set());
+const edges=data.edges.map(e=>{neighbors[e.a].add(e.b);neighbors[e.b].add(e.a);const a=data.nodes[e.a],b=data.nodes[e.b];return el('path',{class:'tn-edge'},edgeLayer);});
+const nodes=data.nodes.map((n,i)=>{
+ const p=el('path',{d:shape(n.s),transform:`translate(${n.x},${n.y})`,fill:colors[n.c],class:'tn-node cursor-interaction','data-tooltip':`${n.path} · ${neighbors[i].size} connections`},nodeLayer);
+ p.addEventListener('click',e=>{e.stopPropagation();if(!moved)choose(selected===i?null:i,true);});
+ return p;
+});
+let selected=null, scale=1, tx=0,ty=0,width=700,height=660,drag=null,moved=false;
+function apply(){view.setAttribute('transform',`translate(${tx},${ty}) scale(${scale})`);drawLabels();}
+const labels=data.nodes.map((n,i)=>{const label=el('text',{class:'tn-label','data-topic':n.path},labelLayer);label.textContent=n.path;return label;});
+function drawLabels(){data.nodes.forEach((n,i)=>{const x=n.x*scale+tx,y=n.y*scale+ty;const label=labels[i];label.setAttribute('x',x+13);label.setAttribute('y',y+4);label.setAttribute('text-anchor','start');label.querySelectorAll('tspan').forEach(t=>t.setAttribute('x',x+13));});}
+function choose(i,save=false){
+ selected=i;
+ nodes.forEach((p,j)=>p.style.opacity=i===null||i===j||neighbors[i].has(j)?1:.3);
+ labels.forEach((p,j)=>p.style.opacity=i===null||i===j||neighbors[i].has(j)?1:.35);
+ edges.forEach((p,j)=>{const e=data.edges[j],on=i===null||e.a===i||e.b===i;p.style.strokeOpacity=on?(i===null?.65:.95):.18;p.style.strokeWidth=i!==null&&on?2.5:1.5;});
+ detail.textContent=i===null?'Click a topic to highlight its connections. Scroll to browse; Ctrl/⌘ + scroll to zoom; drag to pan.':`${data.nodes[i].path} · ${neighbors[i].size} related topics`;
+ drawLabels();
+ if(save&&window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{selectedTopic:i===null?null:data.nodes[i].path},privateContent:{selected:i}}).catch(()=>{});
+}
+svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const box=svg.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top,next=Math.max(.15,Math.min(8,scale*Math.exp(-e.deltaY*.0015))),ratio=next/scale;tx=x-(x-tx)*ratio;ty=y-(y-ty)*ratio;scale=next;apply();},{passive:false});
+svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,tx,ty};moved=false;});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){moved=true;tx=drag.tx+dx;ty=drag.ty+dy;apply();}});
+window.addEventListener('pointerup',()=>drag=null);
+svg.addEventListener('click',e=>{if(!moved&&e.target===svg)choose(null,true);});
+const components=[];const unseen=new Set(data.nodes.map((_,i)=>i));
+while(unseen.size){const start=unseen.values().next().value,group=[],stack=[start];unseen.delete(start);while(stack.length){const i=stack.pop();group.push(i);for(const j of neighbors[i])if(unseen.has(j)){unseen.delete(j);stack.push(j);}}group.sort((a,b)=>data.nodes[a].path.localeCompare(data.nodes[b].path));components.push(group);}
+components.sort((a,b)=>b.length-a.length||a[0]-b[0]);
+function layout(){
+ width=svg.clientWidth;const cols=width>=1150?3:width>=750?2:1,gap=22,cw=(width-gap*(cols-1))/cols,heights=Array(cols).fill(22),arc=Math.min(95,cw*.2),textWidth=cw-arc-30;
+ for(const group of components){const col=heights.indexOf(Math.min(...heights)),base=col*(cw+gap),x=base+arc;let y=heights[col];
+  for(const i of group){const label=labels[i],path=data.nodes[i].path;label.textContent='';let lines=[],line='';
+   for(const ch of path){label.textContent=line+ch;if(label.getComputedTextLength()>textWidth&&line){lines.push(line);line=ch;}else line+=ch;}if(line)lines.push(line);
+   label.textContent='';lines.forEach((line,j)=>{const t=el('tspan',{x:x+13,dy:j?15:0},label);t.textContent=line;});
+   data.nodes[i].x=x;data.nodes[i].y=y;nodes[i].setAttribute('transform',`translate(${x},${y})`);y+=Math.max(26,lines.length*15+10);
+  }heights[col]=y+34;
+ }
+ height=Math.max(...heights);svg.style.height=height+'px';svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+ edges.forEach((p,j)=>{const e=data.edges[j],a=data.nodes[e.a],b=data.nodes[e.b],spread=Math.min(arc-9,18+Math.abs(b.y-a.y)*.35);p.setAttribute('d',`M${a.x},${a.y} C${a.x-spread},${a.y} ${b.x-spread},${b.y} ${b.x},${b.y}`);});
+ scale=1;tx=0;ty=0;apply();
+}
+let lastWidth=0;new ResizeObserver(()=>{if(svg.clientWidth!==lastWidth){lastWidth=svg.clientWidth;layout();}}).observe(svg);
+const saved=window.openai?.widgetState?.privateContent?.selected;if(Number.isInteger(saved)&&data.nodes[saved])choose(saved);
+window.addEventListener('openai:set_globals',e=>{const s=e.detail?.globals?.widgetState?.privateContent?.selected;if(s===null||Number.isInteger(s)&&data.nodes[s])choose(s);});
+})();
+</script>
+</html>

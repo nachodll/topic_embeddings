@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Topic analogy network</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#181818);--fg:light-dark(#202328,#eee);--line:light-dark(#cdd0d4,#555);--soft:light-dark(#f4f5f6,#252525)}
+*{box-sizing:border-box}body{margin:0;padding:28px;font:14px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
+h1{font-size:24px;font-weight:500;margin:0 0 6px}p{margin:6px 0 18px}header{max-width:1000px}#groups{columns:510px;column-gap:28px}#groups>section{break-inside:avoid;display:flow-root;margin-bottom:28px}h2{font-size:16px;font-weight:500;overflow-wrap:anywhere;margin:0 0 3px}.meta{opacity:.75;font-size:12px}.network{width:100%;display:block;margin-top:12px;border:1px solid var(--line)}.node{cursor:pointer}.node text{fill:var(--fg);font-size:12px}.edge{fill:none;stroke:var(--fg);stroke-opacity:.5;stroke-width:1.3;cursor:pointer}.node:focus{outline:none}.node:focus text{text-decoration:underline}.edge:hover{stroke-width:3;stroke-opacity:1}dialog{color:var(--fg);background:var(--bg);border:1px solid var(--line);width:min(850px,95vw);max-height:85vh;padding:24px}dialog::backdrop{background:#0007}button{font:inherit;color:var(--fg);background:var(--soft);border:1px solid var(--line);padding:6px 12px;cursor:pointer}#close{float:right}#details{overflow-wrap:anywhere}article{border-top:1px solid var(--line);padding:12px 0}article p{margin:4px 0}.formula{font-family:ui-monospace,monospace;font-size:13px}.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}.legend span{display:inline-flex;align-items:center;gap:5px}.swatch{width:10px;height:10px;display:inline-block;border-radius:50%}@media(max-width:550px){body{padding:14px}}
+.pair-list{margin-top:12px;border:1px solid var(--line)}.pair-row{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:14px 12px}.pair-row:last-child{border-bottom:0}.pair-row:hover{background:var(--soft)}.pair-topic{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;overflow-wrap:anywhere}.pair-topic .swatch{flex-shrink:0}.pair-arrow{text-align:center;font-size:18px}</style>
+<header><h1>Topic analogy network</h1><div id="counts"></div><p>Each subgroup is a relation type. Arrows show the distinct A → B and C → D pairs used in A : B :: C : D. Topics repeat across subgroups. Click a pair to inspect its analogies.</p><div class="legend" id="legend"></div></header>
+<main id="groups"></main>
+<dialog id="detail"><button id="close" type="button">Close</button><h2 id="detail-title"></h2><div id="details"></div></dialog>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const rows=JSON.parse(document.getElementById('data').textContent),groups=new Map();
+for(const r of rows){if(!groups.has(r.relation))groups.set(r.relation,[]);groups.get(r.relation).push(r)}
+const topics=[...new Set(rows.flatMap(r=>['a','b','c','d'].map(k=>r['topic_path_'+k])))];
+const cats=[...new Set(topics.map(p=>p.split('/')[0]))].sort();
+// As in the close-theme network, shapes distinguish Topic 2 within each Topic 1 color.
+const topic2Shapes=new Map(cats.map(cat=>[cat,[...new Set(topics.filter(p=>p.split('/')[0]===cat).map(p=>p.split('/')[1]))].sort()]));
+const shapePaths=[
+ 'M0,-5 A5,5 0 1,1 0,5 A5,5 0 1,1 0,-5',
+ 'M-5,-5 H5 V5 H-5 Z',
+ 'M0,-6 L6,0 L0,6 L-6,0 Z',
+ 'M0,-6 L6,5 L-6,5 Z',
+ 'M-6,-5 L6,-5 L0,6 Z',
+ 'M-2,-6 H2 V-2 H6 V2 H2 V6 H-2 V2 H-6 V-2 H-2 Z'
+];
+const colors=new Map(cats.map((c,i)=>[c,`light-dark(hsl(${i*137.508%360} 60% 38%),hsl(${i*137.508%360} 65% 70%))`]));
+document.getElementById('counts').textContent=`${rows.length} analogy candidates · ${groups.size} relation types · ${topics.length} unique topics`;
+for(const cat of cats){const s=document.createElement('span'),dot=document.createElement('i');dot.className='swatch';dot.style.background=colors.get(cat);s.append(dot,document.createTextNode(cat));document.getElementById('legend').append(s)}
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e}
+function show(title,rs){document.getElementById('detail-title').textContent=title;const box=document.getElementById('details');box.replaceChildren();for(const r of rs){const a=document.createElement('article');for(const [cls,text]of [['meta',r.analogy_id+' · '+r.label],['formula',r.topic_path_a+' : '+r.topic_path_b+' :: '+r.topic_path_c+' : '+r.topic_path_d],['',r.notes],['meta',r.user_judgment?'Judgment: '+r.user_judgment:'']]){if(!text)continue;const p=document.createElement('p');p.className=cls;p.textContent=text;a.append(p)}box.append(a)}document.getElementById('detail').showModal()}
+document.getElementById('close').onclick=()=>document.getElementById('detail').close();
+let serial=0;
+for(const [relation,rs] of groups){
+ const section=document.createElement('section'),heading=document.createElement('h2'),meta=document.createElement('div');heading.textContent=relation;meta.className='meta';section.append(heading,meta);document.getElementById('groups').append(section);
+ const paths=[...new Set(rs.flatMap(r=>['a','b','c','d'].map(k=>r['topic_path_'+k])))].sort();
+ const pairs=new Map();for(const r of rs)for(const [a,b]of [['a','b'],['c','d']]){const src=r['topic_path_'+a],dst=r['topic_path_'+b],key=JSON.stringify([src,dst]);if(!pairs.has(key))pairs.set(key,{src,dst,rows:[]});if(!pairs.get(key).rows.includes(r))pairs.get(key).rows.push(r)}
+ meta.textContent=`${[...new Set(rs.map(r=>r.label))].join(" / ")} · ${rs.length} analogies · ${paths.length} topics · ${pairs.size} directed pairs`;
+ const list=document.createElement("div");list.className="pair-list";section.append(list);
+ for(const pair of pairs.values()){
+  const button=document.createElement("button");button.type="button";button.className="pair-row";
+  button.setAttribute("aria-label",pair.src+" → "+pair.dst);
+  for(const [i,path] of [pair.src,pair.dst].entries()){
+   if(i){const arrow=document.createElement("span");arrow.className="pair-arrow";arrow.textContent="→";arrow.setAttribute("aria-hidden","true");button.append(arrow)}
+   const topic=document.createElement("span");topic.className="pair-topic";
+   const [topic1,topic2]=path.split('/'),shapeIndex=topic2Shapes.get(topic1).indexOf(topic2);
+   const dot=document.createElementNS(NS,'svg');dot.setAttribute('viewBox','-8 -8 16 16');dot.setAttribute('width','16');dot.setAttribute('height','16');dot.style.flexShrink='0';dot.setAttribute('aria-hidden','true');dot.dataset.topic2=topic2;dot.dataset.shape=shapeIndex;
+   el('path',{d:shapePaths[shapeIndex],fill:colors.get(topic1)},dot);
+   const label=document.createElement("span");label.textContent=path;topic.append(dot,label);button.append(topic);
+  }
+  button.onclick=()=>show(relation+" · directed pair",pair.rows);list.append(button);
+ }
+
+}
+</script>
+</html>

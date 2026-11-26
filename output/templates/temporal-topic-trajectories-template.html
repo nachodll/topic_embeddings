@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Topic trajectories · t-SNE</title>
+<style>body{font-family:system-ui,sans-serif;margin:20px;color:#17202a}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}select{max-width:75vw;width:650px}#year-select{width:130px}select,button{padding:8px;font:inherit}#selection-status{min-height:24px}.note{color:#555;font-size:14px}#neighbor-section{margin:20px 0}#neighbor-content{overflow:auto;max-height:660px;border:1px solid #d8dee8;border-radius:6px;padding:8px}#yearly-neighbors{border-collapse:collapse;font-size:13px;width:max-content}#yearly-neighbors caption{text-align:left;padding:10px;color:#555}#yearly-neighbors th,#yearly-neighbors td{text-align:left;padding:10px;vertical-align:top;border-bottom:1px solid #e5e9ef;min-width:210px;max-width:250px}#yearly-neighbors thead th{position:sticky;top:0;background:#eef3f9;z-index:1}#yearly-neighbors th:first-child{min-width:40px}#yearly-neighbors td.same-topic-neighbor{background:#fff4cc}#yearly-neighbors small{display:block;color:#536174;margin-top:4px}
+.topic-combobox{position:relative;width:650px;max-width:75vw}
+#topic-search{box-sizing:border-box;width:100%;padding:8px;font:inherit}
+#topic-results{position:absolute;top:100%;left:0;right:0;max-height:320px;overflow:auto;background:white;border:1px solid #aab6c6;box-shadow:0 5px 14px #0002;z-index:1000}
+#topic-results [role=option]{padding:9px 12px;cursor:pointer}
+#topic-results [role=option]:hover,#topic-results [aria-selected=true]{background:#eaf2ff}
+#topic-search-status{font-size:12px;color:#536174;position:absolute;top:-18px;right:0}
+</style>
+</head>
+<body>
+<div class="controls">
+<label for="year-select">Year</label>
+<select id="year-select"><option value="">All years</option>__YEAR_OPTIONS__</select>
+<label for="topic-search">Topic</label>
+<div class="topic-combobox">
+<input id="topic-search" type="search" role="combobox" aria-autocomplete="list" aria-controls="topic-results" aria-expanded="false" autocomplete="off" placeholder="Search topic names or IDs…">
+<div id="topic-results" role="listbox" aria-label="Matching topics" hidden></div>
+<span id="topic-search-status" role="status" aria-live="polite"></span>
+</div>
+<select id="topic-select" hidden aria-hidden="true" tabindex="-1"><option value="">Select a topic…</option>__TOPIC_OPTIONS__</select>
+<button id="clear-topic" type="button">Clear selection</button>
+</div>
+<p id="selection-status" aria-live="polite">Click a point or search for a topic.</p>
+__PLOT_HTML__
+<section id="neighbor-section" aria-labelledby="neighbor-title">
+<h2 id="neighbor-title">Top 20 neighbors by year</h2>
+<div id="neighbor-content" tabindex="0" role="region" aria-label="Yearly nearest neighbors">Click a point or select a topic to view its yearly neighbors.</div>
+</section>
+<script>
+
+function initializeTopicPlot() {
+    const plot = document.getElementById('temporal-topic-tsne');
+    if (!plot || !plot.on || !plot._fullLayout) { requestAnimationFrame(initializeTopicPlot); return; }
+    const trajectories = __PAYLOAD__;
+    const highlightIndex = __INDEX__;
+    const neighbors = __NEIGHBORS__;
+    const years = __YEARS__;
+    const yearSelect = document.getElementById('year-select');
+    let selectedYear = '';
+    let tableTopic = null;
+    function renderNeighbors(topic) {
+        const neighborPanel = document.getElementById('neighbor-content');
+        const neighborTitle = document.getElementById('neighbor-title');
+        const tableKey = (topic || '') + ':' + selectedYear;
+        if (tableTopic === tableKey) return;
+        tableTopic = tableKey;
+        const visibleYears = selectedYear ? [Number(selectedYear)] : years;
+        neighborPanel.replaceChildren();
+        neighborPanel.dataset.topic = topic || '';
+        if (!topic) {
+            neighborTitle.textContent = 'Top 20 neighbors by year';
+            neighborPanel.textContent = 'Click a point or select a topic to view its yearly neighbors.';
+            return;
+        }
+        neighborTitle.textContent = 'Top 20 neighbors by year — ' + trajectories[topic].label;
+        const table = document.createElement('table');
+        table.id = 'yearly-neighbors';
+        const head = table.createTHead().insertRow();
+        function header(text) {
+            const cell = document.createElement('th');
+            cell.scope = 'col'; cell.textContent = text; head.appendChild(cell);
+        }
+        header('Rank');
+        for (const year of visibleYears) {
+            const entry = neighbors[topic][String(year)];
+            header(String(year) + (!entry ? ' · no vector' : entry.supported ? '' : ' · low support'));
+        }
+        const body = table.createTBody();
+        for (let rank=0; rank<20; rank++) {
+            const row = body.insertRow();
+            const rankCell = document.createElement('th');
+            rankCell.scope = 'row'; rankCell.textContent = String(rank+1); row.appendChild(rankCell);
+            for (const year of visibleYears) {
+                const cell = row.insertCell();
+                cell.dataset.year = String(year);
+                const entry = neighbors[topic][String(year)];
+                const result = entry && entry.neighbors[rank];
+                if (!result) { cell.textContent = '—'; continue; }
+                const [id, score, supported, neighborYear] = result;
+                cell.dataset.neighborId = id;
+                if (id === topic) {
+                    cell.classList.add('same-topic-neighbor');
+                    cell.title = 'Same topic in another year';
+                }
+                cell.dataset.neighborYear = String(neighborYear);
+                cell.dataset.similarity = String(score);
+                const name = document.createElement('div');
+                name.textContent = trajectories[id].label + ' · ' + neighborYear + (supported ? '' : ' · low support');
+                const value = document.createElement('small');
+                value.textContent = 'Cosine: ' + score.toFixed(3);
+                cell.append(name,value);
+            }
+        }
+        neighborPanel.appendChild(table);
+    }
+    const select = document.getElementById('topic-select');
+    const search = document.getElementById('topic-search');
+    const results = document.getElementById('topic-results');
+    const searchStatus = document.getElementById('topic-search-status');
+    const catalog = Object.entries(trajectories).map(([id,t])=>({id,label:t.label+' (ID '+id+')'}))
+        .sort((a,b)=>a.label.localeCompare(b.label));
+    const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    let matches=[], cursor=-1;
+    function closeSearch() {
+        results.hidden=true;search.setAttribute('aria-expanded','false');
+        search.removeAttribute('aria-activedescendant');cursor=-1;
+    }
+    function chooseTopic(id) {
+        select.value=id;closeSearch();select.dispatchEvent(new Event('change'));
+        search.focus();closeSearch();
+    }
+    function setCursor(index) {
+        cursor=Math.max(0,Math.min(index,matches.length-1));
+        Array.from(results.children).forEach((node,i)=>node.setAttribute('aria-selected',String(i===cursor)));
+        const node=results.children[cursor];
+        if(node){search.setAttribute('aria-activedescendant',node.id);node.scrollIntoView({block:'nearest'});}
+    }
+    function showMatches() {
+        const tokens=fold(search.value).trim().split(/\s+/).filter(Boolean);
+        matches=catalog.filter(item=>tokens.every(token=>fold(item.label).includes(token)));
+        results.replaceChildren();cursor=-1;search.removeAttribute('aria-activedescendant');
+        searchStatus.textContent=matches.length ? matches.length+' matching topics' : 'No matching topics';
+        for(const item of matches){
+            const option=document.createElement('div');
+            option.id='topic-option-'+item.id;option.setAttribute('role','option');
+            option.setAttribute('aria-selected','false');option.dataset.topicId=item.id;
+            option.textContent=item.label;
+            option.addEventListener('mousedown',event=>event.preventDefault());
+            option.addEventListener('click',()=>chooseTopic(item.id));results.appendChild(option);
+        }
+        results.hidden=false;search.setAttribute('aria-expanded','true');
+    }
+    search.addEventListener('input',showMatches);
+    search.addEventListener('focus',()=>{search.select();showMatches();});
+    search.addEventListener('keydown',event=>{
+        if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+            event.preventDefault();if(results.hidden)showMatches();
+            if(matches.length)setCursor(cursor+(event.key==='ArrowDown'?1:-1));
+        }else if(event.key==='Enter'&&!results.hidden){
+            event.preventDefault();if(matches.length)chooseTopic(matches[Math.max(cursor,0)].id);
+        }else if(event.key==='Escape'&&!results.hidden){
+            event.preventDefault();event.stopPropagation();closeSearch();
+            search.value=pinned ? trajectories[pinned].label+' (ID '+pinned+')' : '';
+        }
+    });
+    document.addEventListener('mousedown',event=>{if(!event.target.closest('.topic-combobox'))closeSearch();});
+    const clear = document.getElementById('clear-topic');
+    const status = document.getElementById('selection-status');
+    let pinned = null, active = null;
+    function isVisible(topic) {
+        const main = trajectories[topic].main;
+        return plot.data.some(t => t.meta && t.meta.role === 'points' && t.meta.main === main
+            && t.visible !== false && t.visible !== 'legendonly');
+    }
+    function render(force = false) {
+        search.value=pinned ? trajectories[pinned].label+' (ID '+pinned+')' : '';
+        closeSearch();
+        renderNeighbors(pinned);
+        const topic = pinned;
+        const visibleTopic = topic && isVisible(topic) ? topic : null;
+        if (!force && active === visibleTopic) return;
+        active = visibleTopic;
+        if (!active) {
+            Plotly.restyle(plot, {x:[[]], y:[[]], text:[[]]}, [highlightIndex]);
+            status.textContent = 'Click a point or select a topic.';
+            return;
+        }
+        const t = trajectories[active];
+        const indices = t.years.map((year,i)=>!selectedYear || year===selectedYear ? i : -1).filter(i=>i>=0);
+        Plotly.restyle(plot, {x:[indices.map(i=>t.x[i])], y:[indices.map(i=>t.y[i])], text:[indices.map(i=>t.years[i])],
+            'line.color':t.color, 'marker.color':t.color, 'marker.symbol':t.symbol}, [highlightIndex]);
+        status.textContent = 'Selected: ' + t.label + (selectedYear ? ' · '+selectedYear+(indices.length ? '' : ' · no vector') : '');
+    }
+    function reset() {
+        pinned=null; select.value=''; render();
+    }
+    function topicFrom(event) {
+        const p = event.points && event.points.find(p => p.data.meta && p.data.meta.role==='points');
+        return p && p.customdata ? String(p.customdata[0]) : null;
+    }
+    plot.on('plotly_click', event => {
+        const topic=topicFrom(event);
+        if (!topic) return;
+        pinned=pinned===topic ? null : topic;
+        select.value=pinned || ''; render();
+    });
+    plot.on('plotly_legendclick', reset);
+    plot.on('plotly_legenddoubleclick', reset);
+    clear.addEventListener('click', reset);
+    document.addEventListener('keydown', event => {if(event.key==='Escape') reset();});
+    select.addEventListener('change', () => {
+        pinned=select.value || null;
+        if (pinned && !isVisible(pinned)) {
+            const main=trajectories[pinned].main;
+            const indices=plot.data.map((t,i)=>t.legendgroup===main ? i : -1).filter(i=>i>=0);
+            Plotly.restyle(plot,{visible:true},indices).then(render);
+        } else {
+            render();
+            }
+    });
+    // Keep a full snapshot: filtering never modifies the stored projection.
+    const originals = plot.data.map((trace,index)=>({index, role:trace.meta && trace.meta.role,
+        x:Array.from(trace.x || []), y:Array.from(trace.y || []),
+        customdata:trace.customdata ? Array.from(trace.customdata) : []}));
+    // Preserve the shared coordinate frame when switching years.
+    Plotly.relayout(plot, {'xaxis.range':plot._fullLayout.xaxis.range.slice(),
+        'yaxis.range':plot._fullLayout.yaxis.range.slice(),
+        'xaxis.autorange':false,'yaxis.autorange':false});
+    yearSelect.addEventListener('change', async () => {
+        selectedYear = yearSelect.value;
+        yearSelect.disabled = true;
+        try {
+            const indices=[], xs=[], ys=[], custom=[];
+            for (const trace of originals) {
+                if (trace.role !== 'points' && trace.role !== 'background') continue;
+                indices.push(trace.index);
+                if (trace.role === 'background') {
+                    xs.push(selectedYear ? [] : trace.x);
+                    ys.push(selectedYear ? [] : trace.y);
+                    custom.push([]);
+                } else {
+                    const keep = trace.customdata.map((d,i)=>!selectedYear || String(d[1])===selectedYear ? i : -1).filter(i=>i>=0);
+                    xs.push(keep.map(i=>trace.x[i])); ys.push(keep.map(i=>trace.y[i]));
+                    custom.push(keep.map(i=>trace.customdata[i]));
+                }
+            }
+            await Plotly.restyle(plot, {x:xs,y:ys,customdata:custom}, indices);
+            render(true);
+            plot.dataset.filteredYear = selectedYear || 'all';
+        } finally { yearSelect.disabled = false; }
+    });
+    plot.dataset.filteredYear = 'all';
+    // Stable handles for a browser smoke test; no private author data is embedded.
+    plot.dataset.trajectoryCount=String(Object.keys(trajectories).length);
+    plot.dataset.highlightIndex=String(highlightIndex);
+}
+initializeTopicPlot();
+
+</script>
+</body>
+</html>
