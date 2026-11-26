@@ -7,6 +7,5 @@ DATASET_DOCUMENTATION.md
 */latex/build/*
 */pdf/*
 output/scripts/*
-output/templates/*
 data/processed/top_1000_comments.csv
 data/processed/top_1000_articles.csv
