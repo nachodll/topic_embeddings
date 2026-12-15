@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community Embeddings for derStandard — CS Sharing</title>
+<style>
+* { box-sizing: border-box; }
+:root { --ink:#222; --muted:#666; --accent:#9e2f52; --rule:#dcbfc8; --analogy-label-width:clamp(172px,16vw,230px); --analogy-arrow-width:clamp(88px,8vw,116px); }
+html, body { margin:0; width:100%; height:100%; background:white; color:var(--ink); font-family:Arial,Helvetica,sans-serif; }
+body { overflow:hidden; }
+[hidden] { display:none !important; }
+.slide { height:100vh; height:100dvh; padding:5vh 5vw 6vh; display:flex; flex-direction:column; }
+h1,h2,h3,p,figure { margin-top:0; }
+h1 { font-size:clamp(42px,5vw,72px); margin-bottom:24px; font-weight:600; }
+h2 { font-size:clamp(30px,3.4vw,48px); margin-bottom:24px; font-weight:600; }
+h3 { font-size:clamp(22px,2.1vw,30px); margin-bottom:14px; font-weight:600; }
+p,li { font-size:clamp(19px,2.1vw,30px); line-height:1.45; }
+ul { margin:12px 0 0; padding-left:30px; }
+li { margin-bottom:22px; padding-left:5px; }
+.small { font-size:clamp(15px,1.45vw,21px); color:#666; line-height:1.4; }
+.cover { display:grid; grid-template-columns:58% 42%; align-items:center; padding-top:5vh; padding-bottom:7vh; }
+.cover h1 { font-size:clamp(38px,4.2vw,64px); line-height:1.15; margin-bottom:38px; }
+.cover .author { font-size:clamp(23px,2.2vw,32px); margin-bottom:16px; }
+.cover .supervisors { font-size:clamp(17px,1.7vw,24px); color:#555; margin-bottom:0; }
+.cover figure { height:72vh; margin:0; }
+.cover img { width:100%; height:100%; object-fit:cover; object-position:center; }
+.dataset { background:#fffbfc; }
+.dataset-stats { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:5vh 7vw; align-content:center; margin:0; }
+.dataset-stats>div { border-top:1px solid var(--rule); padding-top:18px; }
+.dataset-stats dt { font-size:clamp(40px,4.5vw,66px); font-weight:600; color:#81334d; margin-bottom:8px; }
+.dataset-stats dd { margin:0; font-size:clamp(20px,2vw,28px); }
+.topic-levels { flex:1; display:grid; grid-template-columns:1fr 1fr 1.15fr; align-content:center; gap:4vw; }
+.topic-levels>div { border-top:1px solid var(--rule); padding-top:20px; }
+.topic-count { display:block; font-size:clamp(38px,4vw,58px); color:#81334d; font-weight:600; margin-bottom:10px; }
+.topic-levels h3 { font-weight:400; margin-bottom:28px; }
+.paths { list-style:none; padding:0; margin:0; }
+.paths li { padding:0; font-size:clamp(17px,1.7vw,24px); line-height:1.5; margin-bottom:18px; }
+.path-parent { color:#888; }
+.editorial-layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.65fr); align-items:center; gap:3.5vw; }
+.editorial-layout .topic-levels { display:grid; grid-template-columns:1fr; gap:22px; align-content:center; }
+.editorial-layout .topic-levels>div { display:grid; grid-template-columns:max-content 1fr; column-gap:16px; padding-top:14px; align-items:baseline; }
+.editorial-layout .topic-count { font-size:clamp(30px,2.7vw,39px); margin:0; line-height:1.1; }
+.editorial-layout .topic-levels h3 { font-size:clamp(19px,1.65vw,24px); margin:0; }
+.editorial-layout .paths { grid-column:1/-1; margin-top:12px; }
+.editorial-layout .paths li { font-size:clamp(17px,1.4vw,20px); margin-bottom:8px; line-height:1.4; }
+.editorial-layout .topic-levels>div:first-child .paths li { display:inline; }
+.editorial-layout .topic-levels>div:first-child .paths li::after { content:", "; }
+.editorial-layout .topic-levels>div:first-child .paths li:last-child::after { content:""; }
+.topic-screenshot { margin:0; width:88%; justify-self:center; }
+.topic-screenshot img { display:block; width:100%; height:auto; }
+.selection-line { border-top:1px solid var(--rule); padding-top:20px; margin:22px 0 0; }
+.selection-line strong { color:var(--accent); }
+.reveal { visibility:hidden; opacity:0; }
+.reveal.is-revealed { visibility:visible; opacity:1; }
+.quotes { justify-content:center; padding-left:9vw; padding-right:9vw; }
+.quotes blockquote { margin:0; }
+.quotes blockquote+blockquote { margin-top:9vh; }
+.quotes p { font-size:clamp(27px,3vw,44px); line-height:1.4; margin-bottom:14px; }
+.quotes footer { font-size:clamp(19px,1.75vw,26px); color:#777; }
+.quotes .topic-quote { color:var(--accent); }
+.method { padding-top:4vh; }
+.method h2 { margin-bottom:12px; }
+.method>p { margin:0 0 12px; }
+.diagram { flex:1; min-height:0; margin:0; }
+.diagram img { width:100%; height:100%; object-fit:contain; }
+.ppmi .diagram { padding:0 7vw 1vh; }
+.sgns .diagram { padding:0 1vw; }
+.skipgram-window .diagram { padding:0; }
+.skipgram-window svg { display:block; width:100%; height:100%; }
+.skipgram-token[data-role="center"] rect { fill:#3b5da7; stroke:#7894d5; }
+.skipgram-token[data-role="context"] rect { fill:#f6ca75; stroke:#e1a62d; }
+.skipgram-token[data-role="outside"] rect { fill:#f2f2ef; stroke:#aaa9a1; }
+.skipgram-animate .skipgram-token { transition:transform 650ms ease,opacity 450ms ease; }
+.skipgram-animate .skipgram-token rect { transition:width 650ms ease,fill 650ms ease,stroke 650ms ease; }
+.skipgram-animate .skipgram-token text { transition:x 650ms ease; }
+.skipgram-animate #skipgram-bracket { transition:transform 650ms ease; }
+.skipgram-animate #skipgram-pairs text { transition:transform 650ms ease,opacity 450ms ease; }
+.skipgram-animate #skipgram-outside-key { transition:opacity 450ms ease; }
+.plot-slide { padding:0; }
+.plot { width:100%; height:100%; min-width:0; min-height:0; }
+.analogy-layout { flex:1; display:grid; grid-template-columns:59% 41%; align-items:center; min-height:0; }
+.analogy-exercise { padding-right:2vw; }
+.analogy-row,.benchmark-analogy>div { display:grid; grid-template-columns:var(--analogy-label-width) var(--analogy-arrow-width) max-content; align-items:center; column-gap:12px; }
+.analogy-row { font-size:clamp(23px,2.5vw,36px); line-height:1.25; }
+.analogy-row+.analogy-row { margin-top:24px; }
+.analogy-row>span:first-child,.benchmark-analogy>div>span:first-child { text-align:right; }
+.equation-build { display:flex; align-items:center; gap:.3em; white-space:nowrap; margin:8vh 0 0; font-size:clamp(18px,2.05vw,30px); }
+.equation-build span { display:inline-block; }
+.equation-build .operator { color:#777; }
+.analogy-result { color:var(--accent); margin:28px 0 0; font-size:clamp(25px,2.6vw,38px); }
+.vector-example { width:100%; margin:0; }
+.vector-example svg { display:block; width:100%; max-height:57vh; overflow:visible; }
+.vector-example figcaption { font-size:14px; text-align:center; color:#888; margin-top:10px; }
+.vector-example.is-revealed .offset { stroke-dasharray:240; animation:draw-offset 1s ease-out both; }
+@keyframes draw-offset { from { stroke-dashoffset:240; } to { stroke-dashoffset:0; } }
+.benchmarks { flex:1; display:grid; grid-template-columns:1.05fr 1fr; gap:7vw; align-content:center; }
+.benchmark-heading { display:flex; align-items:baseline; gap:16px; border-bottom:1px solid var(--rule); padding-bottom:20px; margin-bottom:35px; }
+.benchmark-heading strong { color:#81334d; font-size:clamp(42px,4.5vw,65px); }
+.benchmark-heading span { font-size:clamp(22px,2.1vw,30px); }
+.benchmark-analogy { display:flex; flex-direction:column; gap:12px; font-size:clamp(18px,1.9vw,27px); line-height:1.4; }
+.benchmark-analogy>div:nth-of-type(3) { margin-top:10px; }
+.analogy-arrow,.benchmark-analogy .arrow { position:relative; width:100%; height:12px; font-size:0; color:#999; background:linear-gradient(currentColor,currentColor) center / calc(100% - 2px) 1px no-repeat; }
+.analogy-arrow::after,.benchmark-analogy .arrow::after { content:""; position:absolute; right:1px; top:50%; width:7px; height:7px; border-top:1px solid currentColor; border-right:1px solid currentColor; transform:translateY(-50%) rotate(45deg); }
+.theme-pairs { padding:0; list-style:none; }
+.theme-pairs li { font-size:clamp(21px,2vw,29px); margin-bottom:30px; padding:0; }
+.theme-pairs span { color:var(--accent); margin:0 10px; }
+.comparison { padding:4vh 4vw 6vh; }
+.comparison-plots { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4vw; }
+.comparison-panel { display:flex; flex-direction:column; min-height:0; min-width:0; }
+.comparison-panel header { flex:0 0 clamp(78px,11vh,96px); }
+.comparison-panel h2 { font-size:clamp(20px,2.05vw,30px); line-height:1.15; margin:0; white-space:nowrap; }
+.comparison-panel header p { font-size:clamp(16px,1.35vw,19px); line-height:1.4; margin:6px 0 0; color:#666; }
+.comparison-panel>.plot { flex:1; height:auto; }
+.comparison-bottom { position:relative; flex:0 0 clamp(182px,24vh,204px); margin-top:14px; }
+.similarity-tables { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:4vw; row-gap:8px; align-content:start; }
+.similarity-tables table { width:82%; justify-self:center; table-layout:fixed; border-collapse:collapse; font-size:clamp(15px,1.35vw,19px); }
+.similarity-tables th,.similarity-tables td { text-align:left; padding:7px 8px; line-height:1.35; border-bottom:1px solid #e6e6e6; }
+.similarity-tables th { border-top:1px solid var(--rule); font-weight:600; color:#555; }
+.similarity-tables th:last-child,.similarity-tables td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+.correlation-comparison { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); width:clamp(110px,10.5vw,160px); text-align:center; color:var(--accent); font-size:clamp(16px,1.4vw,21px); line-height:1.25; }
+.correlation-arrow { display:block; position:relative; height:12px; margin-top:14px; background:linear-gradient(currentColor,currentColor) center / calc(100% - 2px) 1px no-repeat; }
+.correlation-arrow::before,.correlation-arrow::after { content:""; position:absolute; top:50%; width:7px; height:7px; transform:translateY(-50%) rotate(45deg); }
+.correlation-arrow::before { left:1px; border-bottom:1px solid currentColor; border-left:1px solid currentColor; }
+.correlation-arrow::after { right:1px; border-top:1px solid currentColor; border-right:1px solid currentColor; }
+.grid-results { padding-top:4vh; }
+.grid-results h2 { margin-bottom:8px; }
+.grid-results>p { margin-bottom:8px; }
+.results-layout { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); gap:2vw; }
+.results-layout figure { min-height:0; margin:0; }
+.results-layout img { height:100%; width:100%; object-fit:contain; }
+.model-results { align-self:center; padding-left:1.5vw; border-left:1px solid var(--rule); }
+.model-results h3 { font-size:clamp(20px,1.8vw,26px); margin-bottom:10px; }
+.model-parameters { font-size:clamp(14px,1.35vw,19px); color:#666; line-height:1.5; margin-bottom:22px; }
+.model-results dl { margin:0; }
+.model-results dl>div { margin:0 0 20px; }
+.model-results dt { font-size:clamp(15px,1.4vw,20px); color:#666; margin-bottom:5px; }
+.model-results dd { font-size:clamp(25px,2.5vw,36px); margin:0; color:#81334d; }
+.temporal-explanation { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:5vw; align-items:center; }
+.temporal-method ul { margin:0; padding-left:28px; }
+.temporal-method li { font-size:clamp(21px,1.9vw,28px); line-height:1.45; margin-bottom:30px; }
+.temporal-method li:last-child { margin-bottom:0; }
+.temporal { position:relative; padding:3vh 2.5vw 5vh; }
+.temporal h2 { font-size:clamp(27px,2.8vw,40px); margin-bottom:18px; }
+.temporal .controls { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.temporal select,.temporal button,.temporal input { padding:7px 10px; font:16px Arial,Helvetica,sans-serif; border:1px solid #ccc; border-radius:0; background:#fff; color:#333; }
+.temporal label { font-size:16px; color:#555; }
+#year-select { width:125px; }
+.topic-combobox { position:relative; width:min(48vw,650px); }
+#topic-search { width:100%; }
+#topic-results { position:absolute; top:100%; left:0; right:0; max-height:310px; overflow:auto; background:white; border:1px solid #aaa; z-index:20; }
+#topic-results [role=option] { font-size:15px; padding:9px 12px; cursor:pointer; }
+#topic-results [role=option]:hover,#topic-results [aria-selected=true] { background:#fff0f4; }
+#topic-search-status { position:absolute; top:-18px; right:0; font-size:11px; color:#888; }
+#selection-status { font-size:14px; color:#666; margin:10px 0 0; min-height:20px; }
+.temporal>.plot { flex:1; height:auto; }
+#neighbor-drawer { position:absolute; bottom:6vh; right:3vw; z-index:15; background:#fff; font-size:14px; border:1px solid #ddd; }
+#neighbor-drawer summary { cursor:pointer; padding:8px 12px; color:#666; }
+#neighbor-drawer[open] { width:90vw; }
+#neighbor-section { padding:5px 16px 16px; }
+#neighbor-title { font-size:19px; margin:8px 0 12px; }
+#neighbor-content { overflow:auto; max-height:42vh; border:1px solid #ddd; padding:8px; font-size:14px; }
+#yearly-neighbors { border-collapse:collapse; width:max-content; }
+#yearly-neighbors th,#yearly-neighbors td { font-size:13px; text-align:left; vertical-align:top; padding:10px; border-bottom:1px solid #eee; min-width:200px; max-width:250px; }
+#yearly-neighbors th:first-child { min-width:40px; }
+#yearly-neighbors thead th { position:sticky; top:0; background:#fffbfc; }
+#yearly-neighbors small { display:block; color:#777; margin-top:4px; }
+.same-topic-neighbor { background:#fff4cc; }
+.closing { justify-content:center; align-items:center; }
+.closing h1 { font-size:clamp(38px,4.8vw,70px); margin:0; font-weight:600; }
+.year-split-diagram { width:min(500px,100%); margin:0; justify-self:center; }
+.year-split-diagram svg { display:block; width:100%; height:auto; }
+nav { position:fixed; z-index:50; bottom:9px; right:16px; display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.92); padding:2px 6px; }
+nav button { font:20px Arial,sans-serif; color:#555; background:none; border:0; padding:2px 8px; cursor:pointer; }
+nav button:disabled { color:#ccc; cursor:default; }
+button:focus-visible,summary:focus-visible { outline:2px solid #9e2f52; outline-offset:3px; }
+#counter { font-size:14px; color:#666; min-width:42px; text-align:center; }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; scroll-behavior:auto !important; } }
+@media(max-aspect-ratio:1/1) {
+ body { overflow:auto; }
+ .slide:not(.plot-slide) { overflow:auto; }
+ .cover { display:flex; justify-content:center; }
+ .cover figure { width:80%; height:35vh; }
+ .topic-levels { gap:3vw; }
+ .topic-levels h3 { font-size:18px; }
+ .paths li { font-size:15px; overflow-wrap:anywhere; }
+ .analogy-layout { grid-template-columns:1fr; gap:20px; }
+ .vector-example svg { max-height:33vh; }
+ .equation-build { font-size:17px; margin-top:4vh; }
+ .benchmarks { gap:4vw; }
+ .results-layout { grid-template-columns:1fr; }
+ .results-layout figure { min-height:45vh; }
+ .model-results { border:0; padding:0; }
+ .model-results dl { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+ .topic-combobox { width:55vw; }
+}
+@media print {
+ body { overflow:visible; }
+ .slide,.slide[hidden] { display:flex !important; width:100vw; height:56.25vw; break-after:page; overflow:hidden; }
+ .cover,.cover[hidden] { display:grid !important; }
+ .reveal { visibility:visible; opacity:1; }
+ nav,#neighbor-drawer { display:none; }
+ @page { size:16in 9in; margin:0; }
+}
+</style>
+</head>
+<body>
+<main aria-label="Community Embeddings for derStandard presentation">
+__COVER__
+
+<section id="slide-2" class="slide dataset" aria-label="2. Dataset: derStandard" hidden>
+ <h2>Dataset: derStandard</h2>
+ <dl class="dataset-stats">
+  <div><dt>586,942</dt><dd>articles</dd></div>
+  <div><dt>75,262,683</dt><dd>comments</dd></div>
+  <div><dt>211,109</dt><dd>unique users</dd></div>
+  <div><dt>2013–2022</dt><dd>a decade</dd></div>
+ </dl>
+ <aside hidden>Source: supplied CSSharing -Community Embeddings (1).pdf, page 2. Figures follow this document.</aside>
+</section>
+
+<section id="slide-3" class="slide editorial" aria-label="3. Editorial topics" data-reveal="selection" hidden>
+ <h2>Editorial topics</h2>
+ <div class="editorial-layout">
+  <div class="topic-levels">
+   <div><strong class="topic-count">25</strong><h3>First-level tags</h3><ul class="paths"><li>inland</li><li>panorama</li><li>international</li></ul></div>
+   <div><strong class="topic-count">307</strong><h3>Second-level tags</h3><ul class="paths"><li><span class="path-parent">sport / </span>basketball</li><li><span class="path-parent">international / </span>europa</li></ul></div>
+   <div><strong class="topic-count">1,775</strong><h3>Third-level tags</h3><ul class="paths"><li><span class="path-parent">sport / fussball / </span>championsleague</li><li><span class="path-parent">international / europa / </span>spanien</li></ul></div>
+  </div>
+  <figure class="topic-screenshot"><img src="__EDITORIAL_SCREENSHOT__" alt="DER STANDARD article screenshot showing the topic hierarchy International, Europa, Spanien."></figure>
+ </div>
+ <p class="selection-line reveal" aria-hidden="true">We selected the top <strong>1,000 topics</strong> by number of users for our analysis.</p>
+ <aside hidden>Source: supplied PDF, page 3, with the screenshot supplied by the presenter to illustrate the editorial hierarchy. The last line appears on the first click, Space or forward navigation action.</aside>
+</section>
+
+<section id="slide-4" class="slide quotes" aria-label="4. From words to communities" hidden>
+ <blockquote><p><strong><em>“words that occur in the same contexts tend to have similar meanings”</em></strong></p><footer>(Harris, 1954)</footer></blockquote>
+ <blockquote class="topic-quote"><p>“topics that attract the same users tend to have similar meanings”</p></blockquote>
+ <aside hidden>Source: supplied PDF, page 4. Wording and attribution retained.</aside>
+</section>
+
+<section id="slide-5" class="slide method ppmi" aria-label="5. Explicit PPMI matrix and PCA" hidden>
+ <h2>Explicit PPMI matrix + PCA</h2>
+ <p class="small"><i>i</i> = number of topics, <i>j</i> = number of context topics</p>
+ <figure class="diagram"><img src="__PPMI__" alt="Topic-by-context-topic matrix, the pointwise mutual information formula, and its positive PMI definition."></figure>
+ <aside hidden>Source: supplied PDF, page 5. Diagram rebuilt from output/latex/explicit_ppmi.tex as an embedded SVG with outlined fonts.</aside>
+</section>
+
+<section id="slide-6" class="slide method skipgram-window" aria-label="6. Skip-Gram with Negative Sampling: from words to users" data-reveal="skipgram" data-revealed="false" hidden>
+ <h2>Skip-Gram with Negative Sampling</h2>
+ <figure class="diagram">
+ __SKIPGRAM_WINDOW__
+ </figure>
+ <aside hidden>Diagram recreated as editable SVG on white from the presenter's supplied skip-gram sliding-window image. One click changes fox to education and word contexts to user0 through user6. An additional user cell accommodates the requested seven users. The context bracket expands to include every user and all seven education-to-user pairs appear together. This illustration shows observed training pairs. The following slide explains negative sampling.</aside>
+</section>
+
+<section id="slide-7" class="slide method sgns" aria-label="7. Skip-Gram with Negative Sampling" hidden>
+ <h2>Skip-Gram with Negative Sampling</h2>
+ <p class="small">Topics act as words, users as contexts. Each topic–user pair trains a topic vector against an observed user and sampled negative users.</p>
+ <figure class="diagram"><img src="__SGNS__" alt="A one-hot topic selects a 150-dimensional embedding. The vector scores one positive user and three illustrative negative users. Topic and user embedding matrices are shown below."></figure>
+ <aside hidden>Source: supplied PDF, page 6, and the corresponding output/latex/sgns.tex. The network, illustrative numbers and embedding matrices are retained. The loss formula is omitted as requested.</aside>
+</section>
+
+<section id="slide-8" class="slide plot-slide" aria-label="8. SGNS community embeddings t-SNE" hidden>
+ <div id="sgns-tsne" class="plot" role="img" aria-label="Interactive t-SNE of static SGNS community embeddings. Hover for names and click legend entries to filter."></div>
+ <aside hidden>Source requested on supplied PDF page 7: output/html/topic_embeddings_tsne_shapes.html. Original coordinates, colors, symbols, hover labels and legend groups retained.</aside>
+</section>
+
+<section id="slide-9" class="slide analogies" aria-label="9. Topic analogies" data-reveal="analogy" data-analogy-step="1" hidden>
+ <h2>Topic analogies</h2>
+ <div class="analogy-layout">
+  <div class="analogy-exercise">
+   <div class="analogy-row"><span id="source-liga">La Liga</span><span class="analogy-arrow">→</span><span id="source-madrid">Real Madrid</span></div>
+   <div class="analogy-row"><span id="source-x"><i>x</i></span><span class="analogy-arrow">→</span><span id="source-bayern">Bayern Munich</span></div>
+   <div class="equation-build reveal" data-reveal-at="3" aria-hidden="true" aria-label="La Liga minus Real Madrid equals x minus Bayern Munich">
+    <span data-from="source-liga">La Liga</span><span class="operator">−</span><span data-from="source-madrid">Real Madrid</span><span class="operator">=</span><span data-from="source-x"><i>x</i></span><span class="operator">−</span><span data-from="source-bayern">Bayern Munich</span>
+   </div>
+   <p class="analogy-result reveal" data-reveal-at="4" aria-hidden="true"><i>x</i> = <strong>Bundesliga</strong></p>
+  </div>
+  <figure class="vector-example reveal" data-reveal-at="2" aria-hidden="true">
+   <svg viewBox="0 0 500 430" role="img" aria-label="Schematic vector operation: translate the vector from Real Madrid to La Liga so it starts at Bayern Munich and reaches x.">
+    <defs><marker id="vec-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#9e2f52"/></marker><marker id="gray-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#c6c6c6"/></marker></defs>
+    <g stroke="#d5d5d5" stroke-width="1.6" marker-end="url(#gray-arrow)"><path d="M48 374 119 310"/><path d="M48 374 179 130"/><path d="M48 374 349 280"/><path d="M48 374 409 100"/></g>
+    <g stroke="#d0c0c6" stroke-width="1.5" stroke-dasharray="5 6"><path d="M119 310 349 280"/><path d="M179 130 409 100"/></g>
+    <g class="offset" stroke="#9e2f52" stroke-width="4" marker-end="url(#vec-arrow)"><path d="M119 310 179 130"/><path d="M349 280 409 100"/></g>
+    <g fill="#222"><circle cx="119" cy="310" r="5"/><circle cx="179" cy="130" r="5"/><circle cx="349" cy="280" r="5"/><circle cx="409" cy="100" r="6" fill="#9e2f52"/></g>
+    <g font-family="Arial,Helvetica,sans-serif" font-size="22"><text x="72" y="345">Real Madrid</text><text x="132" y="103">La Liga</text><text x="280" y="316">Bayern Munich</text><text id="analogy-vector-target" x="409" y="69" text-anchor="middle" font-style="italic" fill="#9e2f52">x</text></g>
+   </svg>
+   <figcaption>Schematic vector operation</figcaption>
+  </figure>
+ </div>
+ <aside hidden>Source: supplied PDF, page 8. English naming standardized to Bayern Munich. Four presentation stages: analogy, schematic geometry with x, animated equation, and solution. The equation and answer preserve the source relationship. Diagram geometry is schematic, not a measured embedding projection.</aside>
+</section>
+
+<section id="slide-10" class="slide evaluation" aria-label="10. Evaluation benchmarks" hidden>
+ <h2>Evaluation benchmarks</h2>
+ <div class="benchmarks">
+  <div><div class="benchmark-heading"><strong>173</strong><span>analogies</span></div>
+   <div class="benchmark-analogy">
+    <div><span>USA</span><span class="arrow">→</span><span>Travel to USA</span></div>
+    <div><span>Italy</span><span class="arrow">→</span><span>Travel to Italy</span></div>
+    <div><span>Rapid Wien</span><span class="arrow">→</span><span>Wien</span></div>
+    <div><span>Red Bull Salzburg</span><span class="arrow">→</span><span>Salzburg</span></div>
+   </div>
+  </div>
+  <div><div class="benchmark-heading"><strong>645</strong><span>close-theme pairs</span></div>
+   <ul class="theme-pairs"><li>Baby <span>↔</span> Baby’s health</li><li>Netflix <span>↔</span> Series</li><li>LGBT <span>↔</span> Trans</li></ul>
+  </div>
+ </div>
+ <aside hidden>Source: supplied PDF, page 9. Both counts and all examples follow the document.</aside>
+</section>
+
+<section id="slide-11" class="slide comparison" aria-label="11. Community and mean comment embeddings" data-reveal="comparison" data-comparison-step="1" hidden>
+ <div class="comparison-plots">
+  <div class="comparison-panel">
+   <header><h2>Community embeddings</h2><p>Where users comment</p></header>
+   <div id="comparison-community" class="plot" role="img" aria-label="Saved t-SNE projection of static SGNS community embeddings."></div>
+  </div>
+  <div class="comparison-panel">
+   <header><h2>Comment embeddings mean per topic</h2><p>What is being commented</p></header>
+   <div id="comparison-comments" class="plot" role="img" aria-label="Saved t-SNE projection of mean comment embeddings per topic."></div>
+  </div>
+ </div>
+ <div class="comparison-bottom">
+  <div class="similarity-tables reveal" data-reveal-at="2" aria-hidden="true">
+   <table aria-label="Community embedding cosine similarities" data-vector-source="results/sgns/topic_embeddings_normalized.csv">
+    <colgroup><col style="width:32%"><col style="width:46%"><col style="width:22%"></colgroup>
+    <thead><tr><th scope="col">Topic A</th><th scope="col">Topic B</th><th scope="col">Cosine</th></tr></thead>
+    <tbody>__COMMUNITY_SIMILARITY_ROWS__</tbody>
+   </table>
+   <table aria-label="Mean comment embedding cosine similarities" data-vector-source="data/processed/comment_embedding_means.csv">
+    <colgroup><col style="width:32%"><col style="width:46%"><col style="width:22%"></colgroup>
+    <thead><tr><th scope="col">Topic A</th><th scope="col">Topic B</th><th scope="col">Cosine</th></tr></thead>
+    <tbody>__COMMENT_SIMILARITY_ROWS__</tbody>
+   </table>
+  </div>
+  <div class="correlation-comparison reveal" data-reveal-at="3" aria-hidden="true"><span>Spearman<br>correlation</span><span class="correlation-arrow" aria-hidden="true"></span></div>
+ </div>
+ <aside hidden>Requested replacement based on the presenter's screenshot. Left projection: output/html/topic_embeddings_tsne_shapes.html. Right projection: output/html/comment_embedding_means_tsne_shapes.html. Saved coordinates, categories, colors and symbols are retained, with smaller markers for this layout. Both similarity tables reveal together, followed by the Spearman comparison. Cosine similarities are calculated from the original 150-dimensional community vectors in results/sgns/topic_embeddings_normalized.csv and 896-dimensional mean comment vectors in data/processed/comment_embedding_means.csv, the inputs used by the corresponding projection notebooks. These similarities do not use t-SNE coordinates. Full topic paths are recorded on the table rows and cells; Series refers to etat/tv/serien and LGBT to diskurs/mitreden/lgbt. The same three topic pairs appear in both spaces, sorted independently by cosine similarity and displayed to four decimal places.</aside>
+</section>
+
+<section id="slide-12" class="slide grid-results" aria-label="12. Grid-search results and chosen SGNS model" hidden>
+ <h2>Grid search: selected metrics</h2>
+ <p class="small">78 configurations. Four metrics. Higher is better.</p>
+ <div class="results-layout">
+  <figure><img src="__JOY__" alt="Distributions of scores across 24 Explicit PPMI and 54 SGNS configurations, for the four metrics shown in the source document."></figure>
+  <div class="model-results"><h3>Selected SGNS model</h3><p class="model-parameters">SGNS(150, 35, 0.075, 0.0043)</p><dl>__SCORES__</dl></div>
+ </div>
+ <aside hidden>Source: supplied PDF, page 11. The same four-metric exhibit is rebuilt from the corresponding results/grid_search/reevaluated/results.csv. Side results use exactly __MODEL_RUN__, dimensions 150, negatives 35, alpha 0.075 and sample 0.0043. Side accuracies are percentages, correlations are Spearman rho.</aside>
+</section>
+
+<section id="slide-13" class="slide plot-slide" aria-label="13. Mobility dimension" hidden>
+ <div id="mobility" class="plot" role="img" aria-label="Interactive community projection on the mobility dimension, from cycling-associated to car-associated audiences."></div>
+ <aside hidden>Requested plot on PDF page 12: results/mobility_dimension.html. Saved projections, point attributes, hover metadata, seed symbols, colors and category filtering retained.</aside>
+</section>
+
+<section id="slide-14" class="slide plot-slide" aria-label="14. Participation dimension" hidden>
+ <div id="participation" class="plot" role="img" aria-label="Interactive participation dimension, from editorial coverage to invited discussion."></div>
+ <aside hidden>Requested plot on PDF page 13: notebooks/social_dimensions/parcipation_dimension.html. Original projection coordinates, hover metadata, seed symbols, colors and category filtering retained.</aside>
+</section>
+
+<section id="slide-15" class="slide temporal-method" aria-label="15. Temporal referencing" hidden>
+ <h2>Temporal referencing</h2>
+ <div class="temporal-explanation">
+  <ul><li>Each topic gets one embedding per year.</li><li>User embeddings stay shared across years.</li><li>One SGNS network trains them together.</li></ul>
+  <figure class="year-split-diagram">
+  <svg viewBox="0 0 500 340" role="img" aria-label="Real topics Spain and Ukraine each split into separate community embeddings for 2013, 2014, and subsequent years through 2022.">
+   <defs><marker id="year-split-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#c3a9b2"/></marker></defs>
+   <g fill="none" stroke="#c3a9b2" stroke-width="1.5" marker-end="url(#year-split-arrow)">
+    <path d="M158 78H200V20H250"/><path d="M200 78H250"/><path d="M200 78V136H250"/>
+    <path d="M158 254H200V196H250"/><path d="M200 254H250"/><path d="M200 254V312H250"/>
+   </g>
+   <g fill="#9e2f52"><circle cx="146" cy="78" r="5"/><circle cx="146" cy="254" r="5"/></g>
+   <g font-family="Arial,Helvetica,sans-serif" font-size="22" fill="#555">
+    <text x="130" y="85" text-anchor="end">Spain</text><text x="130" y="261" text-anchor="end">Ukraine</text>
+    <text x="264" y="27">Spain, 2013</text><text x="264" y="85">Spain, 2014</text><text x="264" y="143">Spain, 2022</text>
+    <text x="264" y="203">Ukraine, 2013</text><text x="264" y="261">Ukraine, 2014</text><text x="264" y="319">Ukraine, 2022</text>
+    <text x="330" y="114" fill="#aaa">⋮</text><text x="330" y="290" fill="#aaa">⋮</text>
+   </g>
+   <g stroke="#9e2f52" stroke-width="2">
+    <path d="M439 11h23m-23 9h33m-33 9h26"/><path d="M439 69h23m-23 9h33m-33 9h26"/><path d="M439 127h23m-23 9h33m-33 9h26"/>
+    <path d="M439 187h23m-23 9h33m-33 9h26"/><path d="M439 245h23m-23 9h33m-33 9h26"/><path d="M439 303h23m-23 9h33m-33 9h26"/>
+   </g>
+  </svg>
+ </figure>
+ </div>
+ <aside hidden>Source: supplied PDF, page 14. Real examples: international/europa/spanien (Spain, topic 121) and international/europa/ukraine (Ukraine, topic 12), verified in results/temporal_referencing/corpus/topic_aliases.csv. Both have supported embeddings for 2013, 2014 and 2022 in results/temporal_referencing/real_42/topic_year_embeddings_normalized.csv. The vector icons are schematic.</aside>
+</section>
+
+<section id="slide-16" class="slide temporal" aria-label="16. Community embeddings with temporal referencing" hidden>
+ <h2>Community embeddings with temporal referencing</h2>
+ __TEMPORAL_CONTROLS__
+ <div id="temporal-topic-tsne" class="plot" role="img" aria-label="Interactive t-SNE of community embeddings with temporal referencing. Search for a topic, select a year, click points to highlight trajectories or filter main topics using the legend."></div>
+ <details id="neighbor-drawer"><summary>Yearly neighbors</summary>__NEIGHBORS__</details>
+ <aside hidden>Requested plot on PDF page 15: output/html/temporal_topic_trajectories_tsne.html. Saved positions, full year/topic search, trajectories, filtering and yearly nearest neighbors retained. t-SNE positions are never recomputed.</aside>
+</section>
+
+<section id="slide-17" class="slide closing" aria-label="17. Questions and feedback" hidden>
+ <h1>Questions and feedback</h1>
+ <p style="margin:28px 0 0">Thank you for your attention</p>
+ <aside hidden>Source: supplied PDF, page 16.</aside>
+</section>
+</main>
+<nav aria-label="Slide navigation"><button id="previous" aria-label="Previous slide or reveal" title="Previous (←)">←</button><span id="counter" aria-live="polite">1 / 17</span><button id="next" aria-label="Next slide or reveal" title="Next (→)">→</button></nav>
+<script>__PLOTLY__</script>
+<script id="figure-data" type="application/json">__FIGURES__</script>
+<script>
+'use strict';
+const figures=JSON.parse(document.getElementById('figure-data').textContent);
+const slides=Array.from(document.querySelectorAll('main>section'));
+const rendered=new Map();
+let current=0, temporalInitialized=false;
+const config={responsive:true,displaylogo:false,scrollZoom:true,toImageButtonOptions:{format:'png',scale:2},modeBarButtonsToRemove:['lasso2d','select2d']};
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function renderPlot(element){
+ if(!rendered.has(element.id)){
+  const fig=figures[element.id];
+  const plotConfig=element.id.startsWith('comparison-')?{responsive:true,staticPlot:true,displayModeBar:false}:config;
+  rendered.set(element.id,Plotly.newPlot(element,fig.data,fig.layout,plotConfig));
+ }
+ await rendered.get(element.id);
+ if(!element.closest('section').hidden) await Plotly.Plots.resize(element);
+ if(element.id==='temporal-topic-tsne'&&!temporalInitialized){temporalInitialized=true;initializeTopicPlot();}
+}
+
+function setSkipgramMode(slide,show,animate=false){
+ slide.classList.toggle('skipgram-animate',animate&&!reducedMotion);
+ slide.dataset.revealed=String(show);
+ const width=show?187.5:216;
+ slide.querySelectorAll('.skipgram-token').forEach((token,index)=>{
+  const visible=show||index<7;
+  const center=token.dataset.word==='fox';
+  token.style.transform=`translate(${visible?8+index*(width+12):1576}px,110px)`;
+  token.style.opacity=visible?'1':'0';
+  token.setAttribute('aria-hidden',String(!visible));
+  token.dataset.role=center?'center':(show||[1,2,4,5].includes(index)?'context':'outside');
+  token.querySelector('rect').setAttribute('width',String(visible?width:0));
+  const label=token.querySelector('text');
+  label.setAttribute('x',String(width/2));
+  label.textContent=show?token.dataset.user:(token.dataset.word||'');
+ });
+ slide.querySelector('#skipgram-bracket').style.transform=`translate(${show?8:236}px,310px) scaleX(${show?1584/1128:1})`;
+ slide.querySelector('#skipgram-window-label').textContent=show?'Context: all users commenting on education':'Window (size=2)';
+ slide.querySelector('#skipgram-heading').textContent=show?'Topics as words, users as contexts':'Skip-gram Sliding Window';
+ const words=['quick','brown','jumps','over'];
+ slide.querySelectorAll('#skipgram-pairs text').forEach((pair,index)=>{
+  const visible=show||index<4;
+  pair.textContent=show?`education → user${index}`:(visible?`'fox' → '${words[index]}'`:'');
+  pair.style.transform=`translateY(${index*(show?48:96)}px)`;
+  pair.style.opacity=visible?'1':'0';
+  pair.setAttribute('aria-hidden',String(!visible));
+ });
+ slide.querySelector('#skipgram-center-key').textContent=show?'topic':'center';
+ slide.querySelector('#skipgram-context-key').textContent=show?'user':'context';
+ const outside=slide.querySelector('#skipgram-outside-key');
+ outside.style.opacity=show?'0':'1';
+ outside.setAttribute('aria-hidden',String(show));
+ slide.querySelector('#skipgram-title').textContent=show?'Education and its user contexts':'Skip-gram sliding window';
+ slide.querySelector('#skipgram-description').textContent=show
+  ?'Education is the blue topic. All seven orange users, user0 through user6, are contexts. The bracket spans every user, with one education-to-user training pair for each.'
+  :'Fox is the blue center word. Quick, brown, jumps and over are orange context words inside a window of size two. The two occurrences of the are outside the window.';
+}
+
+function setAnalogyStep(slide,value,animate=false){
+ const step=Math.max(1,Math.min(4,value));
+ slide.dataset.analogyStep=String(step);
+ slide.dataset.revealed=String(step===4);
+ const newlyVisible=[];
+ slide.querySelectorAll('.reveal').forEach(element=>{
+  const show=step>=Number(element.dataset.revealAt);
+  const wasVisible=element.classList.contains('is-revealed');
+  if(!show||!animate) element.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
+  element.classList.toggle('is-revealed',show);
+  element.setAttribute('aria-hidden',String(!show));
+  if(show&&!wasVisible) newlyVisible.push(element);
+ });
+ const answer=step===4?'Bundesliga':'x';
+ const label=slide.querySelector('#analogy-vector-target');
+ label.textContent=answer;
+ label.setAttribute('font-style',step===4?'normal':'italic');
+ slide.querySelector('.vector-example svg').setAttribute('aria-label',`Schematic vector operation: translate the vector from Real Madrid to La Liga so it starts at Bayern Munich and reaches ${answer}.`);
+ if(!animate||reducedMotion) return;
+ newlyVisible.forEach(element=>{
+  if(element.classList.contains('equation-build')){
+   element.querySelectorAll('[data-from]').forEach((term,i)=>{
+    const origin=document.createRange();
+    origin.selectNodeContents(document.getElementById(term.dataset.from));
+    const from=origin.getBoundingClientRect();
+    const to=term.getBoundingClientRect();
+    term.animate([{transform:`translate(${from.left-to.left}px,${from.top-to.top}px)`,opacity:.25},{transform:'translate(0,0)',opacity:1}],{duration:900,delay:i*65,easing:'cubic-bezier(.22,.7,.25,1)',fill:'both'});
+   });
+   element.querySelectorAll('.operator').forEach(operator=>operator.animate([{opacity:0},{opacity:1}],{duration:500,delay:250,fill:'both'}));
+  }else element.animate([{opacity:0},{opacity:1}],{duration:600,fill:'both'});
+ });
+}
+
+function setComparisonStep(slide,value,animate=false){
+ const step=Math.max(1,Math.min(3,value));
+ slide.dataset.comparisonStep=String(step);
+ slide.dataset.revealed=String(step===3);
+ slide.querySelectorAll('.reveal').forEach(element=>{
+  const show=step>=Number(element.dataset.revealAt);
+  const wasVisible=element.classList.contains('is-revealed');
+  if(!show||!animate) element.getAnimations().forEach(animation=>animation.cancel());
+  element.classList.toggle('is-revealed',show);
+  element.setAttribute('aria-hidden',String(!show));
+  if(show&&!wasVisible&&animate&&!reducedMotion)element.animate([{opacity:0},{opacity:1}],{duration:380,fill:'both'});
+ });
+}
+
+function setReveal(slide,show,animate=false){
+ if(slide.dataset.reveal==='skipgram'){setSkipgramMode(slide,show,animate);return;}
+ if(slide.dataset.reveal==='analogy'){setAnalogyStep(slide,show?4:1,animate);return;}
+ if(slide.dataset.reveal==='comparison'){setComparisonStep(slide,show?3:1,animate);return;}
+ slide.dataset.revealed=String(show);
+ slide.querySelectorAll('.reveal').forEach(element=>{
+  element.getAnimations().forEach(animation=>animation.cancel());
+  element.classList.toggle('is-revealed',show);
+  element.setAttribute('aria-hidden',String(!show));
+ });
+ if(show&&animate&&!reducedMotion) slide.querySelector('.reveal').animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:380,easing:'ease-out'});
+}
+
+async function showSlide(index,{fromBack=false}={}){
+ const previous=current;
+ current=Math.max(0,Math.min(slides.length-1,index));
+ slides.forEach((slide,i)=>{slide.hidden=i!==current;});
+ slides[current].dataset.ready='false';
+ if(slides[current].dataset.reveal && previous!==current) setReveal(slides[current],fromBack,false);
+ document.getElementById('counter').textContent=`${current+1} / ${slides.length}`;
+ document.getElementById('previous').disabled=current===0;
+ document.getElementById('next').disabled=current===slides.length-1;
+ history.replaceState(null,'','#'+(current+1));
+ await new Promise(requestAnimationFrame);
+ window.scrollTo(0,0);
+ slides[current].scrollTop=0;
+ await Promise.all(Array.from(slides[current].querySelectorAll('.plot')).map(renderPlot));
+ window.scrollTo(0,0);
+ slides[current].dataset.ready='true';
+}
+function advance(){
+ const slide=slides[current];
+ if(slide.dataset.reveal==='analogy'){
+  const step=Number(slide.dataset.analogyStep||1);
+  if(step<4) setAnalogyStep(slide,step+1,true);
+  else showSlide(current+1);
+ }else if(slide.dataset.reveal==='comparison'){
+  const step=Number(slide.dataset.comparisonStep||1);
+  if(step<3) setComparisonStep(slide,step+1,true);
+  else showSlide(current+1);
+ }else if(slide.dataset.reveal&&slide.dataset.revealed!=='true') setReveal(slide,true,true);
+ else showSlide(current+1);
+}
+function back(){
+ const slide=slides[current];
+ if(slide.dataset.reveal==='analogy'){
+  const step=Number(slide.dataset.analogyStep||1);
+  if(step>1) setAnalogyStep(slide,step-1);
+  else showSlide(current-1,{fromBack:true});
+ }else if(slide.dataset.reveal==='comparison'){
+  const step=Number(slide.dataset.comparisonStep||1);
+  if(step>1) setComparisonStep(slide,step-1);
+  else showSlide(current-1,{fromBack:true});
+ }else if(slide.dataset.reveal&&slide.dataset.revealed==='true') setReveal(slide,false);
+ else showSlide(current-1,{fromBack:true});
+}
+document.getElementById('previous').addEventListener('click',back);
+document.getElementById('next').addEventListener('click',advance);
+document.querySelector('main').addEventListener('click',event=>{
+ const slide=slides[current];
+ if(slide.dataset.reveal&&!event.target.closest('button,a,input,select,textarea,summary')) advance();
+});
+document.addEventListener('keydown',event=>{
+ if(event.altKey||event.ctrlKey||event.metaKey||event.defaultPrevented) return;
+ if(event.target.closest('input,textarea,select,[contenteditable=true]')) return;
+ if(event.key===' '&&event.target.closest('button,summary')) return;
+ if(['ArrowRight','PageDown',' '].includes(event.key)){event.preventDefault();advance();}
+ else if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();back();}
+ else if(event.key==='Home'){event.preventDefault();showSlide(0);}
+ else if(event.key==='End'){event.preventDefault();showSlide(slides.length-1);}
+ else if(event.key.toLowerCase()==='f'){
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(()=>{});
+ }
+});
+window.addEventListener('resize',()=>slides[current].querySelectorAll('.plot').forEach(el=>{if(rendered.has(el.id))Plotly.Plots.resize(el);}));
+window.addEventListener('hashchange',()=>{
+ const n=Number(location.hash.slice(1));
+ if(Number.isInteger(n)&&n>=1&&n<=slides.length)showSlide(n-1);
+});
+__TEMPORAL_JS__
+const initial=Number(location.hash.slice(1));
+showSlide(Number.isInteger(initial)&&initial>=1&&initial<=slides.length?initial-1:0);
+</script>
+</body>
+</html>
