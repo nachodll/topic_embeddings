@@ -9,3 +9,6 @@ DATASET_DOCUMENTATION.md
 output/scripts/*
 data/processed/top_1000_comments.csv
 data/processed/top_1000_articles.csv
+tests/
+notebooks/social_dimensions/*
+report/*
