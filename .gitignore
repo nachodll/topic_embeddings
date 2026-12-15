@@ -12,3 +12,5 @@ data/processed/top_1000_articles.csv
 tests/
 notebooks/social_dimensions/*
 report/*
+output/presentation_assets/
+mn5_scripts/topic_year_metrics.md
