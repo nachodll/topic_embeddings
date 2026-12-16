@@ -14,3 +14,4 @@ notebooks/social_dimensions/*
 report/*
 output/presentation_assets/
 mn5_scripts/topic_year_metrics.md
+data/embeddings/article_title_embedding_means.csv
